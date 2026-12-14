@@ -66,4 +66,41 @@ contract EventVote {
 
         emit EventCreated(eventCount, _name, msg.sender);
     }
+
+    event CandidateAdded(
+        uint256 indexed eventId,
+        uint256 indexed candidateId,
+        string name
+    );
+
+    // Adds a candidate to an existing event
+    function addCandidate(
+        uint256 _eventId,
+        string memory _name
+    ) public {
+        require(_eventId > 0 && _eventId <= eventCount, "Event does not exist");
+
+        Event storage currentEvent = events[_eventId];
+
+        require(
+            msg.sender == currentEvent.organizer,
+            "Only the organizer can add candidates"
+        );
+
+        require(currentEvent.isActive, "Event is already closed");
+        require(bytes(_name).length > 0, "Candidate name cannot be empty");
+
+        currentEvent.candidateCount++;
+
+        uint256 candidateId = currentEvent.candidateCount;
+
+        candidates[_eventId][candidateId] = Candidate({
+            id: candidateId,
+            name: _name,
+            voteCount: 0,
+            exists: true
+        });
+
+        emit CandidateAdded(_eventId, candidateId, _name);
+    }
 }
