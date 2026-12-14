@@ -45,4 +45,25 @@ contract EventVote {
         string name,
         address indexed organizer
     );
+
+    // Creates a new event
+    function createEvent(
+        string memory _name,
+        string memory _description
+    ) public {
+        require(bytes(_name).length > 0, "Event name cannot be empty");
+
+        eventCount++;
+
+        events[eventCount] = Event({
+            id: eventCount,
+            name: _name,
+            description: _description,
+            organizer: msg.sender,
+            isActive: true,
+            candidateCount: 0
+        });
+
+        emit EventCreated(eventCount, _name, msg.sender);
+    }
 }
