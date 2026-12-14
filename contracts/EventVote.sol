@@ -40,4 +40,9 @@ contract EventVote {
     // Records the candidate selected by each voter
     mapping(uint256 => mapping(address => uint256)) private voterChoice;
 
+    event EventCreated(
+        uint256 indexed eventId,
+        string name,
+        address indexed organizer
+    );
 }
