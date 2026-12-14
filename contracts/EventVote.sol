@@ -22,6 +22,12 @@ contract EventVote {
         bool exists;
     }
 
+    struct CandidateResult {
+        uint256 id;
+        string name;
+        uint256 voteCount;
+    }
+
     // Total number of events created
     uint256 public eventCount;
 
@@ -125,5 +131,26 @@ contract EventVote {
         currentEvent.isActive = false;
 
         emit EventClosed(_eventId, msg.sender);
+    }
+
+    // Returns the event metadata and current voting status.
+    function getEventDetails(uint256 _eventId) external view returns (Event memory) {
+        require(_eventId > 0 && _eventId <= eventCount, "Event does not exist");
+        return events[_eventId];
+    }
+
+    // Returns each candidate's tally in candidate ID order.
+    function getResults(uint256 _eventId) external view returns (CandidateResult[] memory) {
+        require(_eventId > 0 && _eventId <= eventCount, "Event does not exist");
+
+        uint256 candidateCount = events[_eventId].candidateCount;
+        CandidateResult[] memory results = new CandidateResult[](candidateCount);
+
+        for (uint256 i = 0; i < candidateCount; i++) {
+            Candidate storage candidate = candidates[_eventId][i + 1];
+            results[i] = CandidateResult(candidate.id, candidate.name, candidate.voteCount);
+        }
+
+        return results;
     }
 }
