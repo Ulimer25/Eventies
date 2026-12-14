@@ -103,4 +103,27 @@ contract EventVote {
 
         emit CandidateAdded(_eventId, candidateId, _name);
     }
+
+    event EventClosed(
+        uint256 indexed eventId,
+        address indexed organizer
+    );
+
+    // Closes an existing event
+    function closeEvent(uint256 _eventId) public {
+        require(_eventId > 0 && _eventId <= eventCount, "Event does not exist");
+
+        Event storage currentEvent = events[_eventId];
+
+        require(
+            msg.sender == currentEvent.organizer,
+            "Only the organizer can close the event"
+        );
+
+        require(currentEvent.isActive, "Event is already closed");
+
+        currentEvent.isActive = false;
+
+        emit EventClosed(_eventId, msg.sender);
+    }
 }
