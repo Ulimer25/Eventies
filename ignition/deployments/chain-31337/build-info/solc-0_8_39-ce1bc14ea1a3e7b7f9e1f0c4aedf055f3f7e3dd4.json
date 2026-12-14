@@ -1,0 +1,49 @@
+{
+  "_format": "hh3-sol-build-info-1",
+  "id": "solc-0_8_39-ce1bc14ea1a3e7b7f9e1f0c4aedf055f3f7e3dd4",
+  "solcVersion": "0.8.39",
+  "solcLongVersion": "0.8.39+commit.ce47f2c8",
+  "compilerType": "solc",
+  "toolVersions": {
+    "hardhat": "3.25.0"
+  },
+  "userSourceNameMap": {
+    "contracts/EventVote.sol": "project/contracts/EventVote.sol"
+  },
+  "input": {
+    "language": "Solidity",
+    "settings": {
+      "evmVersion": "osaka",
+      "optimizer": {
+        "enabled": true,
+        "runs": 200
+      },
+      "outputSelection": {
+        "*": {
+          "": [
+            "ast"
+          ],
+          "*": [
+            "abi",
+            "evm.bytecode.linkReferences",
+            "evm.bytecode.object",
+            "evm.bytecode.opcodes",
+            "evm.bytecode.sourceMap",
+            "evm.deployedBytecode.immutableReferences",
+            "evm.deployedBytecode.linkReferences",
+            "evm.deployedBytecode.object",
+            "evm.deployedBytecode.opcodes",
+            "evm.deployedBytecode.sourceMap",
+            "evm.methodIdentifiers"
+          ]
+        }
+      },
+      "remappings": []
+    },
+    "sources": {
+      "project/contracts/EventVote.sol": {
+        "content": "\r\n// SPDX-License-Identifier: MIT\r\npragma solidity ^0.8.39;\r\n\r\ncontract EventVote {\r\n\r\n    // Event information\r\n    struct Event {\r\n        uint256 id;\r\n        string name;\r\n        string description;\r\n        address organizer;\r\n        bool isActive;\r\n        uint256 candidateCount;\r\n    }\r\n\r\n    // Candidate information\r\n    struct Candidate {\r\n        uint256 id;\r\n        string name;\r\n        uint256 voteCount;\r\n        bool exists;\r\n    }\r\n\r\n    // Total number of events created\r\n    uint256 public eventCount;\r\n\r\n    // Stores event information using its unique ID\r\n    mapping(uint256 => Event) private events;\r\n\r\n    // Stores candidates using their event ID and candidate ID\r\n    mapping(uint256 => mapping(uint256 => Candidate)) private candidates;\r\n\r\n    // Stores eligible voter wallet addresses per event\r\n    mapping(uint256 => mapping(address => bool)) private eligibleVoters;\r\n\r\n    // Tracks whether a wallet has already voted in an event\r\n    mapping(uint256 => mapping(address => bool)) private hasVoted;\r\n\r\n    // Records the candidate selected by each voter\r\n    mapping(uint256 => mapping(address => uint256)) private voterChoice;\r\n\r\n    event EventCreated(\r\n        uint256 indexed eventId,\r\n        string name,\r\n        address indexed organizer\r\n    );\r\n\r\n    // Creates a new event\r\n    function createEvent(\r\n        string memory _name,\r\n        string memory _description\r\n    ) public {\r\n        require(bytes(_name).length > 0, \"Event name cannot be empty\");\r\n\r\n        eventCount++;\r\n\r\n        events[eventCount] = Event({\r\n            id: eventCount,\r\n            name: _name,\r\n            description: _description,\r\n            organizer: msg.sender,\r\n            isActive: true,\r\n            candidateCount: 0\r\n        });\r\n\r\n        emit EventCreated(eventCount, _name, msg.sender);\r\n    }\r\n\r\n    event CandidateAdded(\r\n        uint256 indexed eventId,\r\n        uint256 indexed candidateId,\r\n        string name\r\n    );\r\n\r\n    // Adds a candidate to an existing event\r\n    function addCandidate(\r\n        uint256 _eventId,\r\n        string memory _name\r\n    ) public {\r\n        require(_eventId > 0 && _eventId <= eventCount, \"Event does not exist\");\r\n\r\n        Event storage currentEvent = events[_eventId];\r\n\r\n        require(\r\n            msg.sender == currentEvent.organizer,\r\n            \"Only the organizer can add candidates\"\r\n        );\r\n\r\n        require(currentEvent.isActive, \"Event is already closed\");\r\n        require(bytes(_name).length > 0, \"Candidate name cannot be empty\");\r\n\r\n        currentEvent.candidateCount++;\r\n\r\n        uint256 candidateId = currentEvent.candidateCount;\r\n\r\n        candidates[_eventId][candidateId] = Candidate({\r\n            id: candidateId,\r\n            name: _name,\r\n            voteCount: 0,\r\n            exists: true\r\n        });\r\n\r\n        emit CandidateAdded(_eventId, candidateId, _name);\r\n    }\r\n\r\n    event EventClosed(\r\n        uint256 indexed eventId,\r\n        address indexed organizer\r\n    );\r\n\r\n    // Closes an existing event\r\n    function closeEvent(uint256 _eventId) public {\r\n        require(_eventId > 0 && _eventId <= eventCount, \"Event does not exist\");\r\n\r\n        Event storage currentEvent = events[_eventId];\r\n\r\n        require(\r\n            msg.sender == currentEvent.organizer,\r\n            \"Only the organizer can close the event\"\r\n        );\r\n\r\n        require(currentEvent.isActive, \"Event is already closed\");\r\n\r\n        currentEvent.isActive = false;\r\n\r\n        emit EventClosed(_eventId, msg.sender);\r\n    }\r\n}\r\n"
+      }
+    }
+  }
+}
