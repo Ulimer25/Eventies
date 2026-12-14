@@ -1,85 +1,111 @@
-// import { expect } from "chai";
-// import { network } from "hardhat";
+import { expect } from "chai";
+import { network } from "hardhat";
 
-// const { ethers } = await network.create();
+const { ethers } = await network.create();
 
+describe("EventVote - Secure and Transparent Voting", function () {
+  it("should allow the organizer to add an eligible voter", async function () {
+    const { eventVote, anotherUser } = await deployEventVote();
 
-// describe("EventVote - Secure and Transparent Voting", function () {
-//     it("Should emit the EligibleVoterAdded event when a voter is added", async function () {
-//         const [, voter] = await ethers.getSigners();
+    await eventVote.createEvent(
+      "CPU Foundation Day",
+      "Annual university event"
+    );
 
-//         await expect(
-//         eventVote.addEligibleVoter(1, voter.address)
-//         )
-//         .to.emit(eventVote, "EligibleVoterAdded")
-//         .withArgs(1, voter.address);
-//     });
+    await expect(
+      eventVote.addEligibleVoter(1n, anotherUser.address)
+    )
+      .to.emit(eventVote, "EligibleVoterAdded")
+      .withArgs(1n, anotherUser.address);
+  });
 
-//     it("Should allow multiple voters to be added to the same event", async function () {
-//         const [, voter1, voter2] = await ethers.getSigners();
+  it("should allow multiple voters to be added", async function () {
+    const { eventVote } = await deployEventVote();
+    const [, voter1, voter2] = await ethers.getSigners();
 
-//         await expect(
-//         eventVote.addEligibleVoter(1, voter1.address)
-//         ).not.to.be.reverted;
+    await eventVote.createEvent(
+      "CPU Foundation Day",
+      "Annual university event"
+    );
 
-//         await expect(
-//         eventVote.addEligibleVoter(1, voter2.address)
-//         ).not.to.be.reverted;
-//     });
+    await expect(
+      eventVote.addEligibleVoter(1n, voter1.address)
+    ).not.to.be.reverted;
 
-//     it("Should store multiple eligible voters successfully", async function () {
-//         const [, voter1, voter2] = await ethers.getSigners();
+    await expect(
+      eventVote.addEligibleVoter(1n, voter2.address)
+    ).not.to.be.reverted;
+  });
 
-//         await eventVote.addEligibleVoter(1, voter1.address);
-//         await eventVote.addEligibleVoter(1, voter2.address);
+  it("should reject adding an eligible voter to a non-existent event", async function () {
+    const { eventVote, anotherUser } = await deployEventVote();
 
-//         expect(
-//         await eventVote.isEligibleVoter(1, voter1.address)
-//         ).to.equal(true);
+    await expect(
+      eventVote.addEligibleVoter(99n, anotherUser.address)
+    ).to.be.reverted;
+  });
+});
 
-//         expect(
-//         await eventVote.isEligibleVoter(1, voter2.address)
-//         ).to.equal(true);
-//     });
+describe("castVote()", function () {
+  it("should allow a voter to cast a vote", async function () {
+    const { eventVote } = await deployEventVote();
 
-//     // =========================
-//     // castVote()
-//     // =========================
+    await eventVote.createEvent(
+      "CPU Foundation Day",
+      "Annual university event"
+    );
 
-//     it("Should emit the VoteCast event when a vote is successfully cast", async function () {
-//         const [, voter] = await ethers.getSigners();
+    await eventVote.addCandidate(1n, "Performer A");
 
-//         await expect(
-//         eventVote.connect(voter).castVote(1, 1)
-//         )
-//         .to.emit(eventVote, "VoteCast")
-//         .withArgs(1, 1, voter.address);
-//     });
+    await expect(
+      eventVote.castVote(1n, 1n)
+    ).not.to.be.reverted;
+  });
 
-//     it("Should allow a voter to cast a vote for a valid candidate", async function () {
-//         const [, voter] = await ethers.getSigners();
+  it("should emit a VoteCast event after voting", async function () {
+    const { eventVote, organizer } = await deployEventVote();
 
-//         await expect(
-//         eventVote.connect(voter).castVote(1, 1)
-//         ).not.to.be.reverted;
-//     });
+    await eventVote.createEvent(
+      "CPU Foundation Day",
+      "Annual university event"
+    );
 
-//     it("Should prevent a voter from voting twice in the same event", async function () {
-//         const [, voter] = await ethers.getSigners();
+    await eventVote.addCandidate(1n, "Performer A");
 
-//         await eventVote.connect(voter).castVote(1, 1);
+    await expect(
+      eventVote.castVote(1n, 1n)
+    )
+      .to.emit(eventVote, "VoteCast")
+      .withArgs(1n, 1n, organizer.address);
+  });
 
-//         await expect(
-//         eventVote.connect(voter).castVote(1, 1)
-//         ).to.be.reverted;
-//     });
+  it("should reject votes for a non-existent candidate", async function () {
+    const { eventVote } = await deployEventVote();
 
-//     it("Should reject votes cast for a non-existent candidate", async function () {
-//         const [, voter] = await ethers.getSigners();
+    await eventVote.createEvent(
+      "CPU Foundation Day",
+      "Annual university event"
+    );
 
-//         await expect(
-//         eventVote.connect(voter).castVote(1, 999)
-//         ).to.be.reverted;
-//     });
+    await expect(
+      eventVote.castVote(1n, 999n)
+    ).to.be.reverted;
+  });
 
-// });
+  it("should prevent a voter from voting twice", async function () {
+    const { eventVote } = await deployEventVote();
+
+    await eventVote.createEvent(
+      "CPU Foundation Day",
+      "Annual university event"
+    );
+
+    await eventVote.addCandidate(1n, "Performer A");
+
+    await eventVote.castVote(1n, 1n);
+
+    await expect(
+      eventVote.castVote(1n, 1n)
+    ).to.be.reverted;
+  });
+});
